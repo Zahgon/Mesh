@@ -39,13 +39,7 @@ using namespace mesh;
 #endif
 
 extern "C" int __attribute__((weak)) pthread_create(pthread_t *thread, const pthread_attr_t *attr,
-                                                    mesh::PthreadFn startRoutine, void *arg) PTHREAD_CREATE_THROW {
-  if (getPageSize() == 4096) {
-    return mesh::runtime<4096>().createThread(thread, attr, startRoutine, arg);
-  } else {
-    return mesh::runtime<16384>().createThread(thread, attr, startRoutine, arg);
-  }
-}
+                                                    mesh::PthreadFn startRoutine, void *arg) PTHREAD_CREATE_THROW { __builtin_trap() /* STUB: not implemented */; }
 
 // Test that runtime PID is properly initialized
 // This is critical for the segfault handler to correctly distinguish
@@ -103,82 +97,7 @@ public:
   static constexpr size_t kNumForks = 10;
   static constexpr size_t kAllocationsPerThread = 100;
 
-  static void runTest() {
-    atomic<bool> stopWorkers{false};
-    atomic<size_t> totalAllocations{0};
-
-    // Start worker threads that continuously allocate/free
-    vector<thread> workers;
-    for (size_t i = 0; i < kNumWorkerThreads; i++) {
-      workers.emplace_back([&stopWorkers, &totalAllocations, i]() {
-        vector<void *> ptrs;
-        ptrs.reserve(kAllocationsPerThread);
-
-        while (!stopWorkers.load(memory_order_acquire)) {
-          // Allocate some memory
-          for (size_t j = 0; j < 10; j++) {
-            size_t sz = 16 + (i * 8) + (j * 4);
-            void *p = malloc(sz);
-            if (p) {
-              memset(p, static_cast<int>(i), min(sz, size_t(64)));
-              if (ptrs.size() < kAllocationsPerThread) {
-                ptrs.push_back(p);
-              } else {
-                free(p);
-              }
-              totalAllocations.fetch_add(1, memory_order_relaxed);
-            }
-          }
-
-          // Free some memory
-          while (ptrs.size() > kAllocationsPerThread / 2) {
-            free(ptrs.back());
-            ptrs.pop_back();
-          }
-
-          this_thread::yield();
-        }
-
-        // Cleanup
-        for (void *p : ptrs) {
-          free(p);
-        }
-      });
-    }
-
-    // Let workers run for a bit
-    this_thread::sleep_for(chrono::milliseconds(10));
-
-    // Do multiple forks while workers are running
-    for (size_t i = 0; i < kNumForks; i++) {
-      pid_t pid = fork();
-      if (pid == 0) {
-        // Child: do one allocation and exit
-        void *p = malloc(64);
-        if (p) {
-          memset(p, 0xAA, 64);
-          free(p);
-        }
-        _exit(0);
-      } else {
-        ASSERT_GT(pid, 0) << "fork() failed on iteration " << i;
-        int status;
-        pid_t result = waitpid(pid, &status, 0);
-        ASSERT_EQ(result, pid);
-        ASSERT_TRUE(WIFEXITED(status)) << "Child did not exit normally";
-        ASSERT_EQ(WEXITSTATUS(status), 0) << "Child exited with error";
-      }
-    }
-
-    // Stop workers
-    stopWorkers.store(true, memory_order_release);
-    for (auto &t : workers) {
-      t.join();
-    }
-
-    // Verify we did some allocations
-    EXPECT_GT(totalAllocations.load(), 0UL);
-  }
+  static void runTest() { __builtin_trap() /* STUB: not implemented */; }
 };
 
 TEST(ForkTest, ForkWithConcurrentAllocations) {
@@ -222,70 +141,7 @@ public:
   static constexpr size_t kNumWorkerThreads = 4;
   static constexpr size_t kNumVforks = 50;
 
-  static void runTest() {
-    atomic<bool> stopWorkers{false};
-    atomic<size_t> vforkCount{0};
-
-    // Start worker threads that continuously allocate/free
-    vector<thread> workers;
-    for (size_t i = 0; i < kNumWorkerThreads; i++) {
-      workers.emplace_back([&stopWorkers, i]() {
-        vector<void *> ptrs;
-        ptrs.reserve(100);
-
-        while (!stopWorkers.load(memory_order_acquire)) {
-          // Allocate
-          for (size_t j = 0; j < 5; j++) {
-            void *p = malloc(64 + i * 8);
-            if (p) {
-              memset(p, static_cast<int>(i), 64);
-              if (ptrs.size() < 100) {
-                ptrs.push_back(p);
-              } else {
-                free(p);
-              }
-            }
-          }
-
-          // Free some
-          while (ptrs.size() > 50) {
-            free(ptrs.back());
-            ptrs.pop_back();
-          }
-
-          this_thread::yield();
-        }
-
-        for (void *p : ptrs) {
-          free(p);
-        }
-      });
-    }
-
-    // Let workers start
-    this_thread::sleep_for(chrono::milliseconds(5));
-
-    // Do many vfork+exec calls
-    for (size_t i = 0; i < kNumVforks; i++) {
-      pid_t pid = vfork();
-      if (pid == 0) {
-        execl("/bin/true", "true", nullptr);
-        _exit(127);
-      } else {
-        ASSERT_GT(pid, 0) << "vfork() failed on iteration " << i;
-        int status;
-        waitpid(pid, &status, 0);
-        vforkCount.fetch_add(1, memory_order_relaxed);
-      }
-    }
-
-    stopWorkers.store(true, memory_order_release);
-    for (auto &t : workers) {
-      t.join();
-    }
-
-    EXPECT_EQ(vforkCount.load(), kNumVforks);
-  }
+  static void runTest() { __builtin_trap() /* STUB: not implemented */; }
 };
 
 TEST(ForkTest, VforkExecWithConcurrentAllocations) {
@@ -357,91 +213,7 @@ public:
   static constexpr size_t kAllocSize = 4096;
   static constexpr size_t kNumAllocs = 100;
 
-  static void runTest() {
-    atomic<bool> keepRunning{true};
-    atomic<int> writersReady{0};
-    atomic<bool> forkCompleted{false};
-
-    // Start writer threads that continuously write to memory
-    vector<thread> writers;
-    for (size_t i = 0; i < kNumWriterThreads; i++) {
-      writers.emplace_back([&keepRunning, &writersReady, &forkCompleted, i]() {
-        // Allocate memory for this thread
-        vector<void *> allocations;
-        allocations.reserve(kNumAllocs);
-        for (size_t j = 0; j < kNumAllocs; j++) {
-          void *p = malloc(kAllocSize);
-          ASSERT_NE(p, nullptr) << "Thread " << i << ": malloc failed";
-          allocations.push_back(p);
-        }
-
-        writersReady.fetch_add(1, memory_order_release);
-
-        // Continuously write to allocated memory until told to stop
-        // This is the key difference from ForkWithConcurrentAllocations:
-        // we're actively doing memset operations, not just malloc/free
-        while (keepRunning.load(memory_order_acquire)) {
-          for (size_t j = 0; j < kNumAllocs && keepRunning.load(memory_order_acquire); j++) {
-            // Write pattern to memory - this will crash if mprotect made it read-only
-            memset(allocations[j], static_cast<int>(i + j), kAllocSize);
-
-            // Small delay to increase chance of race
-            if (j % 10 == 0) {
-              sched_yield();
-            }
-          }
-        }
-
-        // Cleanup
-        for (void *p : allocations) {
-          free(p);
-        }
-      });
-    }
-
-    // Wait for all writers to be ready
-    while (writersReady.load(memory_order_acquire) < static_cast<int>(kNumWriterThreads)) {
-      this_thread::sleep_for(chrono::microseconds(100));
-    }
-
-    // Let writers run and establish a pattern
-    this_thread::sleep_for(chrono::milliseconds(10));
-
-    // Do the fork while writers are actively writing
-    pid_t pid = fork();
-    if (pid == 0) {
-      // Child: do one allocation and exec to verify fork worked
-      void *p = malloc(64);
-      if (p) {
-        memset(p, 0xAA, 64);
-        free(p);
-      }
-
-      // Try a simple exec (use execlp to search PATH, since /bin/true doesn't exist on macOS)
-      execlp("true", "true", nullptr);
-      _exit(127);
-    } else {
-      ASSERT_GT(pid, 0) << "fork() failed";
-
-      int status;
-      pid_t result = waitpid(pid, &status, 0);
-      ASSERT_EQ(result, pid);
-
-      if (WIFSIGNALED(status)) {
-        int sig = WTERMSIG(status);
-        FAIL() << "Child killed by signal " << sig << (sig == SIGSEGV ? " (SIGSEGV - likely mprotect race!)" : "");
-      }
-
-      ASSERT_TRUE(WIFEXITED(status)) << "Child did not exit normally";
-      EXPECT_EQ(WEXITSTATUS(status), 0) << "Child exited with error";
-    }
-
-    // Stop writers
-    keepRunning.store(false, memory_order_release);
-    for (auto &t : writers) {
-      t.join();
-    }
-  }
+  static void runTest() { __builtin_trap() /* STUB: not implemented */; }
 };
 
 TEST(ForkTest, ForkRaceWithWriters) {
@@ -517,70 +289,7 @@ public:
   static constexpr size_t kNumWorkerThreads = 4;
   static constexpr size_t kNumSpawns = 20;
 
-  static void runTest() {
-    atomic<bool> stopWorkers{false};
-    atomic<size_t> spawnCount{0};
-
-    // Start worker threads that continuously allocate/free
-    vector<thread> workers;
-    for (size_t i = 0; i < kNumWorkerThreads; i++) {
-      workers.emplace_back([&stopWorkers, i]() {
-        vector<void *> ptrs;
-        ptrs.reserve(100);
-
-        while (!stopWorkers.load(memory_order_acquire)) {
-          // Allocate
-          for (size_t j = 0; j < 5; j++) {
-            void *p = malloc(64 + i * 8);
-            if (p) {
-              memset(p, static_cast<int>(i), 64);
-              if (ptrs.size() < 100) {
-                ptrs.push_back(p);
-              } else {
-                free(p);
-              }
-            }
-          }
-
-          // Free some
-          while (ptrs.size() > 50) {
-            free(ptrs.back());
-            ptrs.pop_back();
-          }
-
-          this_thread::yield();
-        }
-
-        for (void *p : ptrs) {
-          free(p);
-        }
-      });
-    }
-
-    // Let workers start
-    this_thread::sleep_for(chrono::milliseconds(5));
-
-    // Do many posix_spawn calls
-    extern char **environ;
-    for (size_t i = 0; i < kNumSpawns; i++) {
-      pid_t pid;
-      char *const argv[] = {const_cast<char *>("true"), nullptr};
-
-      int ret = posix_spawnp(&pid, "true", nullptr, nullptr, argv, environ);
-      ASSERT_EQ(ret, 0) << "posix_spawn failed on iteration " << i;
-
-      int status;
-      waitpid(pid, &status, 0);
-      spawnCount.fetch_add(1, memory_order_relaxed);
-    }
-
-    stopWorkers.store(true, memory_order_release);
-    for (auto &t : workers) {
-      t.join();
-    }
-
-    EXPECT_EQ(spawnCount.load(), kNumSpawns);
-  }
+  static void runTest() { __builtin_trap() /* STUB: not implemented */; }
 };
 
 TEST(ForkTest, PosixSpawnWithConcurrentAllocations) {

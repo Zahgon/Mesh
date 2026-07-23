@@ -34,62 +34,9 @@ const int32_t SizeMap::class_to_size_[kClassSizesMax] = {
 
 STLAllocator<char, internal::Heap> internal::allocator{};
 
-size_t internal::measurePssKiB() {
-  auto fd = open("/proc/self/smaps_rollup", O_RDONLY | O_CLOEXEC);
-  if (unlikely(fd < 0)) {
-    mesh::debug("measurePssKiB: no smaps_rollup");
-    return 0;
-  }
+size_t internal::measurePssKiB() { __builtin_trap() /* STUB: not implemented */; }
 
-  static constexpr size_t BUF_LEN = 1024;
-  char buf[BUF_LEN];
-  memset(buf, 0, BUF_LEN);
-
-  auto _ __attribute__((unused)) = read(fd, buf, BUF_LEN - 1);
-  close(fd);
-
-  auto start = strstr(buf, "\nPss: ");
-  if (unlikely(start == nullptr)) {
-    mesh::debug("measurePssKiB: no Pss");
-    return 0;
-  }
-
-  return atoi(&start[6]);
-}
-
-int internal::copyFile(int dstFd, int srcFd, off_t off, size_t sz) {
-  d_assert(off >= 0);
-
-#if defined(__APPLE__)
-  // Use pread/pwrite for page-level copies. fcopyfile copies the ENTIRE
-  // file (not a byte range), which is catastrophically slow when called
-  // per-page on a 2GB arena file.
-  char buf[16384];
-  size_t remaining = sz;
-  off_t curOff = off;
-  int result = 0;
-  while (remaining > 0) {
-    size_t chunk = remaining < sizeof(buf) ? remaining : sizeof(buf);
-    ssize_t nread = pread(srcFd, buf, chunk, curOff);
-    if (nread <= 0) { result = -1; break; }
-    ssize_t nwritten = pwrite(dstFd, buf, nread, curOff);
-    if (nwritten != nread) { result = -1; break; }
-    remaining -= nread;
-    curOff += nread;
-  }
-  if (remaining == 0) result = (int)sz;
-#elif defined(__FreeBSD__)
-  // unlike Linux and Solaris, sendfile works only with sockets here
-  // thus copy_file_range is the only viable solution
-  int result = copy_file_range(srcFd, &off, dstFd, NULL, sz, 0);
-#else
-  errno = 0;
-  // sendfile will work with non-socket output (i.e. regular file) on Linux 2.6.33+
-  int result = sendfile(dstFd, srcFd, &off, sz);
-#endif
-
-  return result;
-}
+int internal::copyFile(int dstFd, int srcFd, off_t off, size_t sz) { __builtin_trap() /* STUB: not implemented */; }
 
 // Explicit instantiation of Runtime
 template class Runtime<4096>;

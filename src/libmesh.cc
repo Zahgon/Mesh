@@ -18,173 +18,55 @@
 
 using namespace mesh;
 
-static __attribute__((constructor)) void libmesh_init() {
-  mesh::real::init();
+static __attribute__((constructor)) void libmesh_init() { __builtin_trap() /* STUB: not implemented */; }
 
-  const size_t pageSize = getPageSize();
-
-  // We ONLY support 4KB and 16KB page sizes. Fail immediately if unsupported.
-  if (pageSize != kPageSize4K && pageSize != kPageSize16K) {
-    mesh::debug("FATAL: Unsupported page size %zu bytes. Mesh only supports 4KB and 16KB pages.\n", pageSize);
-    abort();
-  }
-
-  dispatchByPageSize([](auto &rt) {
-    rt.createSignalFd();
-    rt.installSegfaultHandler();
-    rt.initMaxMapCount();
-  });
-
-  if (pageSize == kPageSize4K) {
-    ThreadLocalHeap<kPageSize4K>::InitTLH();
-  } else {
-    ThreadLocalHeap<kPageSize16K>::InitTLH();
-  }
-
-  char *meshPeriodStr = getenv("MESH_PERIOD_MS");
-  if (meshPeriodStr) {
-    long period = strtol(meshPeriodStr, nullptr, 10);
-    if (period < 0) {
-      period = 0;
-    }
-    dispatchByPageSize([period](auto &rt) { rt.setMeshPeriodMs(std::chrono::milliseconds{period}); });
-  }
-
-  char *bgThread = getenv("MESH_BACKGROUND_THREAD");
-  if (!bgThread)
-    return;
-
-  int shouldThread = atoi(bgThread);
-  if (shouldThread) {
-    dispatchByPageSize([](auto &rt) { rt.startBgThread(); });
-  }
-}
-
-static __attribute__((destructor)) void libmesh_fini() {
-  char *mstats = getenv("MALLOCSTATS");
-  if (!mstats)
-    return;
-
-  int mlevel = atoi(mstats);
-  if (mlevel < 0)
-    mlevel = 0;
-  else if (mlevel > 2)
-    mlevel = 2;
-
-  dispatchByPageSize([mlevel](auto &rt) { rt.heap().dumpStats(mlevel, false); });
-}
+static __attribute__((destructor)) void libmesh_fini() { __builtin_trap() /* STUB: not implemented */; }
 
 namespace mesh {
 
 template <size_t PageSize>
-ATTRIBUTE_NEVER_INLINE void *allocSlowpath(size_t sz) {
-  ThreadLocalHeap<PageSize> *localHeap = ThreadLocalHeap<PageSize>::GetHeap();
-  return localHeap->malloc(sz);
-}
+ATTRIBUTE_NEVER_INLINE void *allocSlowpath(size_t sz) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-ATTRIBUTE_NEVER_INLINE __attribute__((unused)) void *cxxNewSlowpath(size_t sz) {
-  ThreadLocalHeap<PageSize> *localHeap = ThreadLocalHeap<PageSize>::GetHeap();
-  return localHeap->cxxNew(sz);
-}
+ATTRIBUTE_NEVER_INLINE __attribute__((unused)) void *cxxNewSlowpath(size_t sz) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-ATTRIBUTE_NEVER_INLINE void freeSlowpath(void *ptr) {
-  // instead of instantiating a thread-local heap on free, just free
-  // to the global heap directly
-  runtime<PageSize>().heap().free(ptr);
-}
+ATTRIBUTE_NEVER_INLINE void freeSlowpath(void *ptr) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-ATTRIBUTE_NEVER_INLINE void *reallocSlowpath(void *oldPtr, size_t newSize) {
-  ThreadLocalHeap<PageSize> *localHeap = ThreadLocalHeap<PageSize>::GetHeap();
-  return localHeap->realloc(oldPtr, newSize);
-}
+ATTRIBUTE_NEVER_INLINE void *reallocSlowpath(void *oldPtr, size_t newSize) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-ATTRIBUTE_NEVER_INLINE void *callocSlowpath(size_t count, size_t size) {
-  ThreadLocalHeap<PageSize> *localHeap = ThreadLocalHeap<PageSize>::GetHeap();
-  return localHeap->calloc(count, size);
-}
+ATTRIBUTE_NEVER_INLINE void *callocSlowpath(size_t count, size_t size) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-ATTRIBUTE_NEVER_INLINE size_t usableSizeSlowpath(void *ptr) {
-  ThreadLocalHeap<PageSize> *localHeap = ThreadLocalHeap<PageSize>::GetHeap();
-  return localHeap->getSize(ptr);
-}
+ATTRIBUTE_NEVER_INLINE size_t usableSizeSlowpath(void *ptr) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-ATTRIBUTE_NEVER_INLINE void *memalignSlowpath(size_t alignment, size_t size) {
-  ThreadLocalHeap<PageSize> *localHeap = ThreadLocalHeap<PageSize>::GetHeap();
-  return localHeap->memalign(alignment, size);
-}
+ATTRIBUTE_NEVER_INLINE void *memalignSlowpath(size_t alignment, size_t size) { __builtin_trap() /* STUB: not implemented */; }
 }  // namespace mesh
 
 // Implementation templates for IFUNC or dispatch
 template <size_t PageSize>
-static void *mesh_malloc_impl(size_t sz) {
-  auto *localHeap = ThreadLocalHeap<PageSize>::GetHeapIfPresent();
-  if (unlikely(localHeap == nullptr)) {
-    return mesh::allocSlowpath<PageSize>(sz);
-  }
-  return localHeap->malloc(sz);
-}
+static void *mesh_malloc_impl(size_t sz) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-static void mesh_free_impl(void *ptr) {
-  auto *localHeap = ThreadLocalHeap<PageSize>::GetHeapIfPresent();
-  if (unlikely(localHeap == nullptr)) {
-    mesh::freeSlowpath<PageSize>(ptr);
-    return;
-  }
-  localHeap->free(ptr);
-}
+static void mesh_free_impl(void *ptr) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-static void mesh_sized_free_impl(void *ptr, size_t sz) {
-  auto *localHeap = ThreadLocalHeap<PageSize>::GetHeapIfPresent();
-  if (unlikely(localHeap == nullptr)) {
-    mesh::freeSlowpath<PageSize>(ptr);
-    return;
-  }
-  localHeap->sizedFree(ptr, sz);
-}
+static void mesh_sized_free_impl(void *ptr, size_t sz) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-static void *mesh_realloc_impl(void *oldPtr, size_t newSize) {
-  auto *localHeap = ThreadLocalHeap<PageSize>::GetHeapIfPresent();
-  if (unlikely(localHeap == nullptr)) {
-    return mesh::reallocSlowpath<PageSize>(oldPtr, newSize);
-  }
-  return localHeap->realloc(oldPtr, newSize);
-}
+static void *mesh_realloc_impl(void *oldPtr, size_t newSize) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-static size_t mesh_malloc_usable_size_impl(void *ptr) {
-  auto *localHeap = ThreadLocalHeap<PageSize>::GetHeapIfPresent();
-  if (unlikely(localHeap == nullptr)) {
-    return mesh::usableSizeSlowpath<PageSize>(ptr);
-  }
-  return localHeap->getSize(ptr);
-}
+static size_t mesh_malloc_usable_size_impl(void *ptr) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-static void *mesh_memalign_impl(size_t alignment, size_t size) {
-  auto *localHeap = ThreadLocalHeap<PageSize>::GetHeapIfPresent();
-  if (unlikely(localHeap == nullptr)) {
-    return mesh::memalignSlowpath<PageSize>(alignment, size);
-  }
-  return localHeap->memalign(alignment, size);
-}
+static void *mesh_memalign_impl(size_t alignment, size_t size) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-static void *mesh_calloc_impl(size_t count, size_t size) {
-  auto *localHeap = ThreadLocalHeap<PageSize>::GetHeapIfPresent();
-  if (unlikely(localHeap == nullptr)) {
-    return mesh::callocSlowpath<PageSize>(count, size);
-  }
-  return localHeap->calloc(count, size);
-}
+static void *mesh_calloc_impl(size_t count, size_t size) { __builtin_trap() /* STUB: not implemented */; }
 
 #if defined(__linux__) && defined(__aarch64__)
 // ===================================================================
@@ -219,35 +101,13 @@ typedef size_t (*usable_size_func)(void *);
 typedef void *(*memalign_func)(size_t, size_t);
 typedef void *(*calloc_func)(size_t, size_t);
 
-__attribute__((no_stack_protector)) static malloc_func resolve_mesh_malloc() {
-  size_t pageSize = mesh::ifunc::getPageSizeFromAuxv();
-  return (pageSize == kPageSize4K) ? mesh_malloc_impl<kPageSize4K> : mesh_malloc_impl<kPageSize16K>;
-}
-__attribute__((no_stack_protector)) static free_func resolve_mesh_free() {
-  size_t pageSize = mesh::ifunc::getPageSizeFromAuxv();
-  return (pageSize == kPageSize4K) ? mesh_free_impl<kPageSize4K> : mesh_free_impl<kPageSize16K>;
-}
-__attribute__((no_stack_protector)) static sized_free_func resolve_mesh_sized_free() {
-  size_t pageSize = mesh::ifunc::getPageSizeFromAuxv();
-  return (pageSize == kPageSize4K) ? mesh_sized_free_impl<kPageSize4K> : mesh_sized_free_impl<kPageSize16K>;
-}
-__attribute__((no_stack_protector)) static realloc_func resolve_mesh_realloc() {
-  size_t pageSize = mesh::ifunc::getPageSizeFromAuxv();
-  return (pageSize == kPageSize4K) ? mesh_realloc_impl<kPageSize4K> : mesh_realloc_impl<kPageSize16K>;
-}
-__attribute__((no_stack_protector)) static usable_size_func resolve_mesh_malloc_usable_size() {
-  size_t pageSize = mesh::ifunc::getPageSizeFromAuxv();
-  return (pageSize == kPageSize4K) ? mesh_malloc_usable_size_impl<kPageSize4K>
-                                   : mesh_malloc_usable_size_impl<kPageSize16K>;
-}
-__attribute__((no_stack_protector)) static memalign_func resolve_mesh_memalign() {
-  size_t pageSize = mesh::ifunc::getPageSizeFromAuxv();
-  return (pageSize == kPageSize4K) ? mesh_memalign_impl<kPageSize4K> : mesh_memalign_impl<kPageSize16K>;
-}
-__attribute__((no_stack_protector)) static calloc_func resolve_mesh_calloc() {
-  size_t pageSize = mesh::ifunc::getPageSizeFromAuxv();
-  return (pageSize == kPageSize4K) ? mesh_calloc_impl<kPageSize4K> : mesh_calloc_impl<kPageSize16K>;
-}
+__attribute__((no_stack_protector)) static malloc_func resolve_mesh_malloc() { __builtin_trap() /* STUB: not implemented */; }
+__attribute__((no_stack_protector)) static free_func resolve_mesh_free() { __builtin_trap() /* STUB: not implemented */; }
+__attribute__((no_stack_protector)) static sized_free_func resolve_mesh_sized_free() { __builtin_trap() /* STUB: not implemented */; }
+__attribute__((no_stack_protector)) static realloc_func resolve_mesh_realloc() { __builtin_trap() /* STUB: not implemented */; }
+__attribute__((no_stack_protector)) static usable_size_func resolve_mesh_malloc_usable_size() { __builtin_trap() /* STUB: not implemented */; }
+__attribute__((no_stack_protector)) static memalign_func resolve_mesh_memalign() { __builtin_trap() /* STUB: not implemented */; }
+__attribute__((no_stack_protector)) static calloc_func resolve_mesh_calloc() { __builtin_trap() /* STUB: not implemented */; }
 }
 #endif
 
@@ -306,14 +166,7 @@ extern "C" MESH_EXPORT CACHELINE_ALIGNED_FN void *mesh_realloc(void *oldPtr, siz
 #endif
 
 #if defined(__FreeBSD__)
-extern "C" MESH_EXPORT CACHELINE_ALIGNED_FN void *mesh_reallocarray(void *oldPtr, size_t count, size_t size) {
-  size_t total;
-  if (unlikely(__builtin_umull_overflow(count, size, &total))) {
-    return NULL;
-  } else {
-    return mesh_realloc(oldPtr, total);
-  }
-}
+extern "C" MESH_EXPORT CACHELINE_ALIGNED_FN void *mesh_reallocarray(void *oldPtr, size_t count, size_t size) { __builtin_trap() /* STUB: not implemented */; }
 #endif
 
 #ifndef __FreeBSD__
@@ -371,76 +224,47 @@ extern "C" {
 size_t MESH_EXPORT mesh_usable_size(void *ptr) __attribute__((weak, alias("mesh_malloc_usable_size")));
 #else
 // aliases are not supported on darwin
-size_t MESH_EXPORT mesh_usable_size(void *ptr) {
-  return mesh_malloc_usable_size(ptr);
-}
+size_t MESH_EXPORT mesh_usable_size(void *ptr) { __builtin_trap() /* STUB: not implemented */; }
 #endif  // __linux__
 
 // ensure we don't concurrently allocate/mess with internal heap data
 // structures while forking.  This is not normally invoked when
 // libmesh is dynamically linked or LD_PRELOADed into a binary.
-void MESH_EXPORT xxmalloc_lock(void) {
-  mesh::dispatchByPageSize([](auto &rt) { rt.lock(); });
-}
+void MESH_EXPORT xxmalloc_lock(void) { __builtin_trap() /* STUB: not implemented */; }
 
 // ensure we don't concurrently allocate/mess with internal heap data
 // structures while forking.  This is not normally invoked when
 // libmesh is dynamically linked or LD_PRELOADed into a binary.
-void MESH_EXPORT xxmalloc_unlock(void) {
-  mesh::dispatchByPageSize([](auto &rt) { rt.unlock(); });
-}
+void MESH_EXPORT xxmalloc_unlock(void) { __builtin_trap() /* STUB: not implemented */; }
 
-int MESH_EXPORT sigaction(int signum, const struct sigaction *act, struct sigaction *oldact) MESH_THROW {
-  return mesh::dispatchByPageSize([=](auto &rt) { return rt.sigaction(signum, act, oldact); });
-}
+int MESH_EXPORT sigaction(int signum, const struct sigaction *act, struct sigaction *oldact) MESH_THROW { __builtin_trap() /* STUB: not implemented */; }
 
-int MESH_EXPORT sigprocmask(int how, const sigset_t *set, sigset_t *oldset) MESH_THROW {
-  return mesh::dispatchByPageSize([=](auto &rt) { return rt.sigprocmask(how, set, oldset); });
-}
+int MESH_EXPORT sigprocmask(int how, const sigset_t *set, sigset_t *oldset) MESH_THROW { __builtin_trap() /* STUB: not implemented */; }
 
 // we need to wrap pthread_create and pthread_exit so that we can
 // install our segfault handler and cleanup thread-local heaps.
 int MESH_EXPORT pthread_create(pthread_t *thread, const pthread_attr_t *attr, mesh::PthreadFn startRoutine,
-                               void *arg) MESH_THROW {
-  return mesh::dispatchByPageSize([=](auto &rt) { return rt.createThread(thread, attr, startRoutine, arg); });
-}
+                               void *arg) MESH_THROW { __builtin_trap() /* STUB: not implemented */; }
 
-void MESH_EXPORT ATTRIBUTE_NORETURN pthread_exit(void *retval) {
-  if (likely(getPageSize() == kPageSize4K)) {
-    mesh::runtime<kPageSize4K>().exitThread(retval);
-  } else {
-    mesh::runtime<kPageSize16K>().exitThread(retval);
-  }
-}
+void MESH_EXPORT ATTRIBUTE_NORETURN pthread_exit(void *retval) { __builtin_trap() /* STUB: not implemented */; }
 
 // Same API as je_mallctl, allows a program to query stats and set
 // allocator-related options.
-int MESH_EXPORT mesh_mallctl(const char *name, void *oldp, size_t *oldlenp, void *newp, size_t newlen) {
-  return mesh::dispatchByPageSize([=](auto &rt) { return rt.heap().mallctl(name, oldp, oldlenp, newp, newlen); });
-}
+int MESH_EXPORT mesh_mallctl(const char *name, void *oldp, size_t *oldlenp, void *newp, size_t newlen) { __builtin_trap() /* STUB: not implemented */; }
 
 #ifdef __linux__
 
-int MESH_EXPORT epoll_wait(int __epfd, struct epoll_event *__events, int __maxevents, int __timeout) {
-  return mesh::dispatchByPageSize([=](auto &rt) { return rt.epollWait(__epfd, __events, __maxevents, __timeout); });
-}
+int MESH_EXPORT epoll_wait(int __epfd, struct epoll_event *__events, int __maxevents, int __timeout) { __builtin_trap() /* STUB: not implemented */; }
 
 int MESH_EXPORT epoll_pwait(int __epfd, struct epoll_event *__events, int __maxevents, int __timeout,
-                            const __sigset_t *__ss) {
-  return mesh::dispatchByPageSize(
-      [=](auto &rt) { return rt.epollPwait(__epfd, __events, __maxevents, __timeout, __ss); });
-}
+                            const __sigset_t *__ss) { __builtin_trap() /* STUB: not implemented */; }
 
 #endif
 #if __linux__
 
-ssize_t MESH_EXPORT recv(int sockfd, void *buf, size_t len, int flags) {
-  return mesh::dispatchByPageSize([=](auto &rt) { return rt.recv(sockfd, buf, len, flags); });
-}
+ssize_t MESH_EXPORT recv(int sockfd, void *buf, size_t len, int flags) { __builtin_trap() /* STUB: not implemented */; }
 
-ssize_t MESH_EXPORT recvmsg(int sockfd, struct msghdr *msg, int flags) {
-  return mesh::dispatchByPageSize([=](auto &rt) { return rt.recvmsg(sockfd, msg, flags); });
-}
+ssize_t MESH_EXPORT recvmsg(int sockfd, struct msghdr *msg, int flags) { __builtin_trap() /* STUB: not implemented */; }
 #endif
 }  // extern "C"
 
@@ -450,17 +274,9 @@ namespace {
 template <size_t PageSize>
 class SpawnLockGuard {
 public:
-  SpawnLockGuard() {
-    mesh::runtime<PageSize>().heap().lock();
-    mesh::runtime<PageSize>().lock();
-    mesh::internal::Heap().lock();
-  }
+  SpawnLockGuard() { __builtin_trap() /* STUB: not implemented */; }
 
-  ~SpawnLockGuard() {
-    mesh::internal::Heap().unlock();
-    mesh::runtime<PageSize>().unlock();
-    mesh::runtime<PageSize>().heap().unlock();
-  }
+  ~SpawnLockGuard() { __builtin_trap() /* STUB: not implemented */; }
 
   SpawnLockGuard(const SpawnLockGuard &) = delete;
   SpawnLockGuard &operator=(const SpawnLockGuard &) = delete;
@@ -469,26 +285,10 @@ public:
 
 extern "C" {
 int MESH_EXPORT mesh_posix_spawn(pid_t *pid, const char *path, const posix_spawn_file_actions_t *file_actions,
-                                 const posix_spawnattr_t *attrp, char *const argv[], char *const envp[]) {
-  if (likely(getPageSize() == kPageSize4K)) {
-    SpawnLockGuard<kPageSize4K> guard;
-    return mesh::real::posix_spawn(pid, path, file_actions, attrp, argv, envp);
-  } else {
-    SpawnLockGuard<kPageSize16K> guard;
-    return mesh::real::posix_spawn(pid, path, file_actions, attrp, argv, envp);
-  }
-}
+                                 const posix_spawnattr_t *attrp, char *const argv[], char *const envp[]) { __builtin_trap() /* STUB: not implemented */; }
 
 int MESH_EXPORT mesh_posix_spawnp(pid_t *pid, const char *file, const posix_spawn_file_actions_t *file_actions,
-                                  const posix_spawnattr_t *attrp, char *const argv[], char *const envp[]) {
-  if (likely(getPageSize() == kPageSize4K)) {
-    SpawnLockGuard<kPageSize4K> guard;
-    return mesh::real::posix_spawnp(pid, file, file_actions, attrp, argv, envp);
-  } else {
-    SpawnLockGuard<kPageSize16K> guard;
-    return mesh::real::posix_spawnp(pid, file, file_actions, attrp, argv, envp);
-  }
-}
+                                  const posix_spawnattr_t *attrp, char *const argv[], char *const envp[]) { __builtin_trap() /* STUB: not implemented */; }
 }  // extern "C"
 
 #if defined(__linux__)

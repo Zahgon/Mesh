@@ -16,25 +16,7 @@
 // back to explicitly opening the system libraries that are known to provide the
 // symbol.  We cannot use RTLD_DEFAULT as a fallback because it would return
 // Mesh's own wrapper and cause infinite recursion.
-static void *fallback_dlsym(const char *symbol) {
-  static const char *const libs[] = {
-#ifdef __linux__
-      "libpthread.so.0",
-      "libc.so.6",
-#elif defined(__APPLE__)
-      "libSystem.B.dylib",
-#endif
-  };
-  for (auto lib : libs) {
-    void *h = dlopen(lib, RTLD_LAZY);
-    if (h) {
-      void *sym = dlsym(h, symbol);
-      if (sym)
-        return sym;
-    }
-  }
-  return nullptr;
-}
+static void *fallback_dlsym(const char *symbol) { __builtin_trap() /* STUB: not implemented */; }
 
 #define INIT_REAL(name, handle)                                         \
   do {                                                                  \
@@ -62,29 +44,6 @@ DEFINE_REAL(sigprocmask);
 DEFINE_REAL(posix_spawn);
 DEFINE_REAL(posix_spawnp);
 
-void init() {
-  static mutex initLock;
-  static bool initialized;
-
-  lock_guard<mutex> lock(initLock);
-  if (initialized)
-    return;
-  initialized = true;
-#ifdef __linux__
-  INIT_REAL(epoll_pwait, RTLD_NEXT);
-  INIT_REAL(epoll_wait, RTLD_NEXT);
-  INIT_REAL(recv, RTLD_NEXT);
-  INIT_REAL(recvmsg, RTLD_NEXT);
-#endif
-
-  INIT_REAL(pthread_create, RTLD_NEXT);
-  INIT_REAL(pthread_exit, RTLD_NEXT);
-
-  INIT_REAL(sigaction, RTLD_NEXT);
-  INIT_REAL(sigprocmask, RTLD_NEXT);
-
-  INIT_REAL(posix_spawn, RTLD_NEXT);
-  INIT_REAL(posix_spawnp, RTLD_NEXT);
-}
+void init() { __builtin_trap() /* STUB: not implemented */; }
 }  // namespace real
 }  // namespace mesh

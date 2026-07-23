@@ -53,3 +53,5 @@ __pycache__
 /bazel-mesh
 /bazel-out
 /bazel-testlogs
+
+compile_commands.json

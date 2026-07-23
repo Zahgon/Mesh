@@ -274,42 +274,16 @@ extern "C" MESH_EXPORT struct mallinfo CUSTOM_MALLINFO() {
 // ===================================================================
 
 template <size_t PageSize>
-static void *cxx_new_impl(size_t sz) {
-  auto *localHeap = ThreadLocalHeap<PageSize>::GetHeapIfPresent();
-  if (unlikely(localHeap == nullptr)) {
-    return mesh::cxxNewSlowpath<PageSize>(sz);
-  }
-  return localHeap->cxxNew(sz);
-}
+static void *cxx_new_impl(size_t sz) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-static void *cxx_new_nothrow_impl(size_t sz, const std::nothrow_t &) {
-  auto *localHeap = ThreadLocalHeap<PageSize>::GetHeapIfPresent();
-  if (unlikely(localHeap == nullptr)) {
-    return mesh::allocSlowpath<PageSize>(sz);
-  }
-  return localHeap->malloc(sz);
-}
+static void *cxx_new_nothrow_impl(size_t sz, const std::nothrow_t &) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-static void cxx_delete_impl(void *ptr) {
-  auto *localHeap = ThreadLocalHeap<PageSize>::GetHeapIfPresent();
-  if (unlikely(localHeap == nullptr)) {
-    mesh::freeSlowpath<PageSize>(ptr);
-    return;
-  }
-  localHeap->free(ptr);
-}
+static void cxx_delete_impl(void *ptr) { __builtin_trap() /* STUB: not implemented */; }
 
 template <size_t PageSize>
-static void cxx_sized_delete_impl(void *ptr, size_t sz) {
-  auto *localHeap = ThreadLocalHeap<PageSize>::GetHeapIfPresent();
-  if (unlikely(localHeap == nullptr)) {
-    mesh::freeSlowpath<PageSize>(ptr);
-    return;
-  }
-  localHeap->sizedFree(ptr, sz);
-}
+static void cxx_sized_delete_impl(void *ptr, size_t sz) { __builtin_trap() /* STUB: not implemented */; }
 
 #if defined(__linux__) && defined(__aarch64__)
 // ===================================================================
@@ -329,25 +303,13 @@ typedef void *(*cxx_new_nothrow_func)(size_t, const std::nothrow_t &);
 typedef void (*cxx_delete_func)(void *);
 typedef void (*cxx_sized_delete_func)(void *, size_t);
 
-__attribute__((no_stack_protector)) static cxx_new_func resolve_cxx_new() {
-  size_t pageSize = mesh::ifunc::getPageSizeFromAuxv();
-  return (pageSize == kPageSize4K) ? cxx_new_impl<kPageSize4K> : cxx_new_impl<kPageSize16K>;
-}
+__attribute__((no_stack_protector)) static cxx_new_func resolve_cxx_new() { __builtin_trap() /* STUB: not implemented */; }
 
-__attribute__((no_stack_protector)) static cxx_new_nothrow_func resolve_cxx_new_nothrow() {
-  size_t pageSize = mesh::ifunc::getPageSizeFromAuxv();
-  return (pageSize == kPageSize4K) ? cxx_new_nothrow_impl<kPageSize4K> : cxx_new_nothrow_impl<kPageSize16K>;
-}
+__attribute__((no_stack_protector)) static cxx_new_nothrow_func resolve_cxx_new_nothrow() { __builtin_trap() /* STUB: not implemented */; }
 
-__attribute__((no_stack_protector)) static cxx_delete_func resolve_cxx_delete() {
-  size_t pageSize = mesh::ifunc::getPageSizeFromAuxv();
-  return (pageSize == kPageSize4K) ? cxx_delete_impl<kPageSize4K> : cxx_delete_impl<kPageSize16K>;
-}
+__attribute__((no_stack_protector)) static cxx_delete_func resolve_cxx_delete() { __builtin_trap() /* STUB: not implemented */; }
 
-__attribute__((no_stack_protector)) static cxx_sized_delete_func resolve_cxx_sized_delete() {
-  size_t pageSize = mesh::ifunc::getPageSizeFromAuxv();
-  return (pageSize == kPageSize4K) ? cxx_sized_delete_impl<kPageSize4K> : cxx_sized_delete_impl<kPageSize16K>;
-}
+__attribute__((no_stack_protector)) static cxx_sized_delete_func resolve_cxx_sized_delete() { __builtin_trap() /* STUB: not implemented */; }
 }
 #endif  // defined(__linux__) && defined(__aarch64__)
 
